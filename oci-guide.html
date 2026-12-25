@@ -1,0 +1,601 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inside Oracle Cloud Infrastructure · Technology guide · Srikanth Parameshwar</title>
+    <meta name="description" content="A plain-English guide to Oracle Cloud Infrastructure architecture: regions, fault domains, off-box virtualization, bare metal and AI cluster networking, based on Oracle's public documentation.">
+    <meta name="theme-color" content="#0a1e38">
+    
+    
+    <style>
+      /* Design tokens */
+      :root {
+        --navy: #0a1e38;
+        --navy-2: #123b69;
+        --ink: #0c2340;
+        --muted: #4a5f7a;
+        --paper: #f3f6fb;
+        --white: #fff;
+        --blue: #1c54d6;
+        --mint: #7ce8cc;
+        --line: #d3deed;
+        --display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+        --body: "Instrument Sans", system-ui, sans-serif;
+        --gutter: max(1.25rem, (100% - 72rem)/2);
+        --space: clamp(3.5rem, 8vw, 7rem);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 5rem;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 1.0625rem/1.65 var(--body);
+      }
+      img,
+      svg {
+        display: block;
+        max-width: 100%;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--display);
+        line-height: 1.08;
+        margin: 0 0 1rem;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(2.6rem, 7vw, 5.2rem);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: clamp(2rem, 5vw, 3.4rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      h3 {
+        font-size: 1.35rem;
+      }
+      p {
+        margin: 0 0 1rem;
+        max-width: 62ch;
+      }
+      a {
+        color: var(--blue);
+        font-weight: 600;
+        text-underline-offset: 4px;
+      }
+      :focus-visible {
+        outline: 3px solid #e58a00;
+        outline-offset: 3px;
+      }
+      ul,
+      ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      .skip {
+        position: fixed;
+        left: 1rem;
+        top: -5rem;
+        z-index: 30;
+        background: var(--white);
+        padding: 0.75rem 1rem;
+      }
+      .skip:focus {
+        top: 1rem;
+      }
+      .meta {
+        color: var(--blue);
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+      }
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem 1.5rem;
+        padding: 0.7rem var(--gutter);
+        background: var(--navy);
+        border-bottom: 1px solid #254a75;
+      }
+      .site-header a {
+        color: var(--white);
+        text-decoration: none;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font-family: var(--display);
+        font-size: 1.1rem;
+      }
+      .brand img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: top;
+        background: var(--navy-2);
+      }
+      .site-nav {
+        display: flex;
+        gap: 1.4rem;
+        overflow-x: auto;
+        max-width: 100%;
+        padding: 0.35rem 0.25rem;
+        font-size: 0.95rem;
+        white-space: nowrap;
+      }
+      .site-nav a {
+        padding: 0.25rem 0;
+        border-bottom: 2px solid transparent;
+      }
+      .site-nav a:hover,
+      .site-nav a[aria-current] {
+        border-color: var(--mint);
+      }
+      .dark {
+        background: radial-gradient(90% 80% at 80% 10%, var(--navy-2), var(--navy) 70%);
+        color: #e6f0ff;
+      }
+      .dark h2,
+      .dark h1 {
+        color: var(--white);
+      }
+      .btn {
+        display: inline-block;
+        padding: 0.85rem 1.4rem;
+        border-radius: 8px;
+        border: 1px solid #7b9cc4;
+        color: var(--white);
+        text-decoration: none;
+      }
+      .btn-main {
+        background: var(--mint);
+        border-color: var(--mint);
+        color: var(--navy);
+      }
+      .btn:hover {
+        text-decoration: underline;
+      }
+      .section {
+        padding: var(--space) var(--gutter);
+      }
+      .site-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 2rem var(--gutter);
+        background: var(--navy);
+        color: #e6f0ff;
+      }
+      .site-footer a {
+        color: var(--mint);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        html {
+          scroll-behavior: smooth;
+        }
+      }
+      .hero-oci {
+        padding: var(--space) var(--gutter) 4rem;
+      }
+      .hero-oci p {
+        font-size: 1.2rem;
+        max-width: 56ch;
+      }
+      .hero-oci .meta {
+        color: var(--mint);
+      }
+      .toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-top: 1.5rem;
+      }
+      .toc a {
+        padding: 0.45rem 0.9rem;
+        border: 1px solid #4c729e;
+        border-radius: 999px;
+        color: #e6f0ff;
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      .toc a:hover {
+        background: var(--mint);
+        color: var(--navy);
+      }
+      .topic {
+        display: grid;
+        gap: 2rem;
+        align-items: center;
+        padding: var(--space) var(--gutter);
+      }
+      .topic:nth-of-type(even) {
+        background: var(--white);
+      }
+      .topic svg {
+        width: 100%;
+        height: auto;
+        background: #e6eefc;
+        border-radius: 16px;
+        padding: 1rem;
+      }
+      .topic:nth-of-type(even) svg {
+        background: #ddf5ef;
+      }
+      .facts li {
+        padding: 0.6rem 0 0.6rem 1.2rem;
+        border-left: 3px solid var(--mint);
+        margin: 0.4rem 0;
+        background: #7ce8cc14;
+      }
+      .op {
+        background: var(--navy);
+        color: #e6f0ff;
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-top: 1.5rem;
+      }
+      .op h3 {
+        color: var(--mint);
+        font-size: 1.05rem;
+      }
+      .ref li {
+        padding: 0.5rem 0;
+        border-top: 1px solid var(--line);
+      }
+      .note {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      svg text {
+        font-family: var(--body);
+        font-size: 13px;
+        fill: currentColor;
+      }
+      .dg rect {
+        fill: #fff;
+        stroke: #7b9cc4;
+        stroke-width: 1.5;
+      }
+      .dg .hl {
+        fill: #bfe9de;
+        stroke: #2aa88f;
+      }
+      .dg {
+        color: #0c2340;
+      }
+      @media (min-width: 52rem) {
+        .topic {
+          grid-template-columns: 1fr 1fr;
+          gap: 4rem;
+        }
+        .topic:nth-of-type(even) svg {
+          order: -1;
+        }
+      }
+    
+:root{--display:"Segoe UI",system-ui,sans-serif;--body:"Segoe UI",system-ui,sans-serif}
+html{scroll-padding-top:8rem}body{overflow-wrap:anywhere}h1,h2,h3{text-wrap:balance}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #e59524;outline-offset:3px}
+#sound{color:var(--mint);background:#123b69;border:1px solid #60879e;border-radius:50px;padding:8px 12px;cursor:pointer;font:600 .85rem var(--body)}
+.site-nav{gap:1rem}.hero{padding-top:clamp(2rem,5vw,5rem)}.hero h1{font-size:clamp(3rem,6.1vw,5.7rem);line-height:1;letter-spacing:-.055em}.hero .lead{font-size:1.1rem}.linkedin{display:inline-block;margin-top:1.2rem;color:#c4e6ff}
+.metrics{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding-bottom:2rem}.metrics li:first-child{grid-column:auto}.metrics li a{color:inherit;text-decoration:none;display:block}.metrics li strong,.metrics li:first-child strong{font-size:clamp(1.65rem,3.1vw,2.85rem);line-height:1.3;color:var(--mint);letter-spacing:-.05em}.metrics a:hover strong{text-decoration:underline}
+.chapter:not(.on)>*{opacity:1;transform:none}.chapter{min-height:60vh;display:flex;flex-direction:column;justify-content:center;gap:1rem;border-bottom:1px solid var(--line)}.chapter>*{margin:0}.role{font-weight:700;color:var(--ink)}.jump,.case-body a{color:var(--blue);font-weight:600}.stage{height:calc(100vh - 9rem);top:8rem}.stack{max-width:60%;max-height:600px}.rail li{color:#496079}.rail a{color:inherit;text-decoration:none}.rail li.on a{color:var(--blue)}.rail li.on{border-color:var(--blue)}.layer{opacity:.55}
+#projects,#ai{background:#fff}.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:2rem}.project-grid .case{margin:0}.case svg{width:100%;max-height:165px}.case-body{padding:1.5rem}.sample{background:#102e50;color:#b6f8eb;border-radius:14px;padding:1.5rem;margin:1.2rem 0}.sample hr{border:0;border-top:1px solid #426788;margin:.7rem 0}.credentials{display:flex;flex-wrap:wrap;gap:12px;margin-top:2rem}.credentials span{border:1px solid #60879e;padding:.9rem 1.2rem;border-radius:12px}.personal{margin:1.2rem 0}blockquote{margin:2rem 0 0;border-left:4px solid var(--blue);padding-left:1rem;font:italic 1.3rem/1.5 Georgia;color:var(--ink)}
+@media(max-width:1050px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.beyond{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:2rem}.site-nav{order:3;flex-basis:100%}.story-grid{gap:1rem}.guides{grid-template-columns:1fr}.stage{flex-direction:column}.rail{flex-direction:row;flex-wrap:wrap;justify-content:center}.stack{height:65%}}
+@media(max-width:831px){.stage{position:static;height:auto;padding:0 0 1rem}.stack{height:240px}.chapter{min-height:0}.project-grid,.beyond{grid-template-columns:1fr}.hero-copy{padding-bottom:0}.hero-photo{max-width:330px}.beyond figure{max-width:320px;margin:auto}.site-header{padding-block:.35rem}.brand{font-size:.95rem}.site-nav{font-size:.9rem}.booking{padding:1.1rem}.site-footer{flex-wrap:wrap;gap:1rem}}
+@media(max-width:560px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics li{font-size:.84rem}.guide-cards{grid-template-columns:1fr}.brand img{display:none}.brand{font-size:.85rem}#sound{padding:6px;font-size:.75rem}.actions .btn{font-size:.92rem}.site-header{column-gap:4px}.project-grid .case-body{padding:1.1rem}}
+@media(max-height:500px){.stage,.site-header{position:static}html{scroll-padding-top:1rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){.site-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:0 .25rem;padding:0;white-space:normal;font-size:.81rem}.site-nav a{padding:.3rem 0}.site-header{row-gap:.2rem}html{scroll-padding-top:9rem}.hero h1{letter-spacing:-.04em}}
+
+[hidden]{display:none!important}
+#progress{position:fixed;top:0;left:0;width:100%;height:3px;transform-origin:left;transform:scaleX(0);background:#33dab3;z-index:55}
+#dock,#toast,.hint{position:fixed;z-index:40;right:1rem;bottom:1rem}
+#up,#toast,.hint,.share{background:#102f51;color:white;padding:.6rem 1rem;border:1px solid #6189a9;border-radius:25px;font:600 .88rem var(--body);box-shadow:0 6px 20px #09203b12}
+#up{margin-right:.5rem;text-decoration:none}#toast{bottom:5rem}#toast:empty{display:none}.hint{bottom:auto;pointer-events:none;max-width:90vw}
+#intro{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:none;background:radial-gradient(ellipse at 24% 55%,#174878,#081b33 72%);color:white}
+#intro::backdrop{background:#081b33}.opening{width:min(1080px,90%);height:100%;margin:auto;display:flex;align-items:center;gap:5%}.opening img{max-width:42%;mask-image:linear-gradient(black 75%,transparent);animation:enter 1.6s both}.opening small,.opening em{color:#7ce8cc;letter-spacing:.05em;font-style:normal}.opening h2{font-size:clamp(2.1rem,5vw,5rem);color:white;animation:enter 1s .45s both}.opening p{font-size:1.2rem;animation:enter .85s 1.6s both}
+#intro button{position:absolute;top:1.3rem;right:4%;background:transparent;color:white;border:1px solid #7ce8cc88;border-radius:30px;padding:.8rem 1rem;cursor:pointer}#intro #introSound{left:4%;right:auto}
+@keyframes enter{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.hero-photo a.chip{top:auto;left:auto;right:auto;text-decoration:none;animation:drift 7s ease-in-out infinite;transition:background .3s,color .3s}
+.hero-photo a:nth-of-type(1){left:0;top:24%}.hero-photo a:nth-of-type(2){right:-4%;top:47%;animation-delay:-3s}.hero-photo a:nth-of-type(3){left:6%;top:66%;animation-delay:-1s}.hero-photo a:nth-of-type(4){right:0;top:80%;animation-delay:-5s}.hero-photo a:nth-of-type(5){right:0;top:8%;animation-delay:-2s}
+@keyframes drift{50%{transform:translateY(-7px)}}.hero-photo a.chip:is(:hover,:focus-visible){background:var(--mint);color:var(--ink);animation-play-state:paused}
+.dark .meta,.dark summary,.dark summary::after,.dark h3,.dark details{color:var(--mint)}.dark details p{color:#eaf4ff}.dark .case,.dark .guide-card:not(.hot){color:var(--ink)}.dark .case h3,.dark .guide-card:not(.hot) h3{color:var(--ink)}.dark .case .meta,.dark .guide-card:not(.hot) .meta{color:var(--blue)}
+.case,.btn,.share{transition:transform .35s,box-shadow .35s}.case:hover,.btn:hover,.share:hover{transform:translateY(-4px);box-shadow:0 14px 28px #07183133}.share{cursor:pointer;margin-top:1rem}
+#meet .booking{background:#102e50;color:#fff}#meet .meta{color:var(--blue)}#certifications .car-btns button{background:var(--navy);color:white}.ociLogo{height:9rem;display:grid;place-items:center;font:bold 3rem var(--display);color:#ae3524;margin-bottom:1rem}.track .badge-card{border:1px solid var(--line)}.badge-card img{max-width:100%}
+#comparison{padding:3rem var(--gutter) 5rem}#comparison h2{margin-top:2rem}.scrolltable{overflow:auto;margin:2rem 0;border-radius:14px;border:1px solid var(--line)}table{border-collapse:collapse;min-width:850px;line-height:1.5}th,td{padding:1.2rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}thead{background:var(--navy);color:white}tbody tr:nth-child(odd){background:#fff}tbody td:last-child{background:#dff6ef}tbody th{position:sticky;left:0;background:#e8effb;width:145px}
+@media(max-width:831px){
+html{scroll-padding-top:var(--header,120px)}.story-grid{display:block}.stage{position:sticky;top:var(--header,120px);height:clamp(116px,22svh,185px);flex-direction:row;gap:1rem;transition:height .35s;box-shadow:0 8px 12px #112c4310}.stage.compact{height:116px}.stage .stack{height:100%;max-width:44%}.stage .rail{flex-direction:column-reverse;gap:.16rem;flex-wrap:nowrap;font-size:.78rem}.chapter h2{scroll-margin-top:clamp(116px,22svh,185px)}.stage .rail li{line-height:1.3}
+.hero-photo a.chip{font-size:.72rem;padding:.35rem .55rem}.hero-photo a:nth-of-type(2){right:-2%}.hero-photo a:nth-of-type(1){left:-3%}
+.opening{flex-direction:column;justify-content:center;text-align:center}.opening img{max-width:60%;max-height:32svh}.opening p{font-size:1rem}
+}
+@media(max-height:500px){.stage{top:0;height:95px}.stage .rail{gap:0}.stage.compact{height:95px}.opening img{display:none}.opening h2{font-size:1.6rem}.opening p{font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{header,footer,#dock,#progress,.share,.skip,.hint{display:none!important}.scrolltable{overflow:visible}table{min-width:0;font-size:9pt}td,th{padding:6px}tr{break-inside:avoid}.dark,.dark *{background:white!important;color:black!important}#comparison,.hero-oci{padding:0}tbody th{position:static}}
+#projects.dark,#ai.dark{background:radial-gradient(90% 80% at 80% 10%,#123b69,#0a1e38 70%)}
+#certifications .meta{color:#1551ba}
+#projects .case .result,#ai .case .result{color:var(--ink)}
+@media(max-width:1050px){.hint{top:calc(var(--header) + 5px)!important;font-size:.76rem;padding:.5rem .8rem}}
+@media(prefers-reduced-motion:no-preference){.revealed{animation:enter .55s both}.personal details[open] p{animation:enter .35s both}}
+
+#projects.dark,#ai.dark{background:linear-gradient(125deg,#081e39,#123d67)!important;color:#edf7ff}
+#projects .case,#ai .case{background:#112f50;border-color:#416386;color:#eef5ff}
+#projects .case :is(h3,p,.result),#ai .case :is(h3,p,.result){color:#eef5ff}
+#projects .case .meta,#ai .case .meta,#ai .case a{color:#82efd6}
+#projects .case .result,#ai .sample{background:#0a233e;border-color:#4cbda6}
+#projects .case svg{background:#eaf1fc}
+.hero-photo a.chip{display:block;z-index:3;text-decoration:none!important;font-weight:650;background:#102b49;color:#91f9dc;box-shadow:inset 0 1px 1px #ffffff47,0 3px 7px #0004;transition:box-shadow .25s,scale .25s,background .25s,color .25s}
+.hero-photo a.chip:is(:hover,:focus-visible){scale:1.09;z-index:4;color:#0a233e;background:#9df6e0;box-shadow:inset 0 3px 3px #ffffffc9,inset 0 -4px 4px #18655866,0 7px 0 #267c73,0 13px 19px #0006}
+#replay{background:none;color:var(--mint);border:0;padding:10px 0;cursor:pointer;font:600 .92rem var(--body);display:block;margin-top:.45rem}
+.chapter{transition:border-color .4s}.chapter.on{border-color:#349e91}
+@media(prefers-reduced-motion:no-preference){
+.chapter>*,.chapter:not(.on)>*{opacity:1;transform:none;transition:opacity .55s,transform .55s}
+.chapter:not(.on)>*{opacity:.82;transform:translateX(6px)}
+.chapter.on h2{animation:enter .65s both}
+.layer.on{transform:translateY(-15px);filter:drop-shadow(0 6px 6px #18a58e33)}
+}
+@media(max-width:560px){.hero-photo a.chip{font-size:clamp(.65rem,3vw,.78rem)}.hero-photo a:nth-of-type(5){top:6%;right:-2%}.hero-photo a:nth-of-type(2){top:51%}.hero-photo a:nth-of-type(4){top:82%}}
+@media(max-height:500px){.stage{position:sticky;top:0}}
+@keyframes drift{0%,18%,85%,100%{transform:translateY(0)}42%,60%{transform:translateY(-6px)}} #certifications h3{color:#0a233e}
+
+.site-header{position:static}.site-header .brand{display:none}html{scroll-padding-top:1rem}#dock{display:none}</style><link rel="canonical" href="https://srikanthparameshwar.github.io/oci-guide.html"><meta property="og:title" content="Inside Oracle Cloud Infrastructure"><meta property="og:image" content="https://srikanthparameshwar.github.io/assets/oci-guide.png"><style>body{overflow-wrap:anywhere}img,svg{max-width:100%}a:focus-visible,button:focus-visible{outline:3px solid #ea8117;outline-offset:3px}</style><meta property="og:url" content="https://srikanthparameshwar.github.io/oci-guide.html"><meta property="og:description" content="A plain-English guide to Oracle Cloud Infrastructure architecture: regions, fault domains, off-box virtualization, bare metal and AI cluster networking, based on Oracle's public documentation."><meta property="og:type" content="article"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Inside Oracle Cloud Infrastructure"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Inside Oracle Cloud Infrastructure"><meta name="twitter:description" content="A plain-English guide to Oracle Cloud Infrastructure architecture: regions, fault domains, off-box virtualization, bare metal and AI cluster networking, based on Oracle's public documentation."><meta name="twitter:image" content="https://srikanthparameshwar.github.io/assets/oci-guide.png"></head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="index.html#guides">← Srikanth Parameshwar</a>
+      <nav class="site-nav" aria-label="Guide">
+        <a href="#regions">Regions</a><a href="#offbox">Off-box</a><a href="#baremetal">Bare metal</a><a href="#cluster">AI networking</a><a href="#sources">Sources</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="dark">
+        <section class="hero-oci" aria-labelledby="t">
+          <p class="meta">Public technology guide · 4 min read</p>
+          <h1 id="t">Inside Oracle Cloud Infrastructure</h1>
+          <p>
+            A plain-English tour of how OCI is built, from where your workload lives to how GPUs talk to each other.
+            Everything here comes from Oracle’s public documentation and engineering blogs, linked at the end. It
+            contains no internal information.
+          </p>
+          <nav class="toc" aria-label="Topics">
+            <a href="#regions">1 · Regions and fault domains</a><a href="#offbox">2 · Off-box virtualization</a><a href="#baremetal">3 · Bare metal</a><a href="#cluster">4 · AI cluster networking</a>
+          <a href="aws-vs-oci.html">AWS vs. OCI →</a></nav>
+        </section>
+      </div>
+
+      <section id="regions" class="topic" aria-labelledby="h1">
+        <div>
+          <p class="meta">1 · Where things run</p>
+          <h2 id="h1">Regions, availability domains and fault domains</h2>
+          <p>
+            OCI is organized in three levels. A <strong>region</strong> is a geographic area, and Oracle describes each
+            region as independent of the others. Inside a region sit one or more <strong>availability domains</strong>,
+            which are isolated datacenters. Inside each availability domain are three <strong>fault domains</strong>.
+          </p>
+          <ul class="facts">
+            <li>
+              Fault domains group hardware and infrastructure so a failure or maintenance event in one does not touch
+              the others.
+            </li>
+            <li>
+              In regions with a single availability domain, Oracle advises spreading clustered resources across fault
+              domains.
+            </li>
+            <li>For datacenter-level failures, Oracle recommends replicating across two regions.</li>
+          </ul>
+          <div class="op">
+            <h3>How I read it as an operator</h3>
+            <p>
+              Think of fault domains as a scheduling tool: stagger changes and maintenance so one group is always
+              untouched. The same principle applies to physical datacenter design, where separating failure domains helps improve resilience.
+            </p>
+          </div>
+        </div>
+        <svg class="dg" viewBox="0 0 400 300" role="img" aria-label="A region containing an availability domain with three fault domains">
+          <rect x="10" y="10" width="380" height="280" rx="14" fill="none"></rect>
+          <text x="24" y="34">Region</text>
+          <rect x="30" y="50" width="340" height="224" rx="12" class="hl"></rect>
+          <text x="44" y="74">Availability domain</text>
+          <g>
+            <rect x="46" y="96" width="94" height="150" rx="8"></rect>
+            <rect x="153" y="96" width="94" height="150" rx="8"></rect>
+            <rect x="260" y="96" width="94" height="150" rx="8"></rect>
+          </g>
+          <text x="58" y="118">Fault</text>
+          <text x="58" y="134">domain 1</text>
+          <text x="165" y="118">Fault</text>
+          <text x="165" y="134">domain 2</text>
+          <text x="272" y="118">Fault</text>
+          <text x="272" y="134">domain 3</text>
+          <path d="M62 160h62M62 180h62M62 200h62M169 160h62M169 180h62M169 200h62M276 160h62M276 180h62M276 200h62" stroke="#7b9cc4" stroke-width="6" stroke-linecap="round"></path>
+        </svg>
+      </section>
+
+      <section id="offbox" class="topic" aria-labelledby="h2">
+        <div>
+          <p class="meta">2 · Security by design</p>
+          <h2 id="h2">Off-box virtualization</h2>
+          <p>
+            In a traditional cloud server, a hypervisor on the host also does the network and storage virtualization.
+            OCI’s Gen2 design moves that work <strong>off the server</strong> into a separate, Oracle-managed device,
+            the cloud control computer. The customer’s instance and network card stay on one side. Oracle’s control
+            functions stay on the other.
+          </p>
+          <ul class="facts">
+            <li>This separation is designed to protect Oracle’s control plane if a customer instance is compromised.</li>
+            <li>This design is what made bare metal instances possible without Oracle software on the server.</li>
+            <li>Oracle’s Acceleron design brings network and control functions together on a single device to reduce packet processing overhead.</li>
+          </ul>
+          <div class="op">
+            <h3>How I read it as an operator</h3>
+            <p>
+              It is a clean separation of duties: the tenant’s world and the operator’s world meet only at a controlled
+              boundary, which also simplifies what has to be monitored.
+            </p>
+          </div>
+        </div>
+        <svg class="dg" viewBox="0 0 400 300" role="img" aria-label="Server with customer instance and network card, separated from the cloud control computer">
+          <rect x="20" y="30" width="230" height="240" rx="12" class="hl"></rect>
+          <text x="34" y="56">Customer’s server</text>
+          <rect x="40" y="76" width="190" height="70" rx="8"></rect>
+          <text x="56" y="116">Instance (bare metal or VM)</text>
+          <rect x="40" y="170" width="190" height="60" rx="8"></rect>
+          <text x="56" y="205">Host network card</text>
+          <rect x="290" y="90" width="90" height="120" rx="10"></rect>
+          <text x="298" y="145">Cloud</text>
+          <text x="298" y="163">control</text>
+          <text x="298" y="181">computer</text>
+          <path d="M230 200H290" stroke="#1c54d6" stroke-width="3" stroke-dasharray="6 5"></path>
+          <text x="246" y="238" style="font-size: 11px">Oracle-managed</text>
+        </svg>
+      </section>
+
+      <section id="baremetal" class="topic" aria-labelledby="h3">
+        <div>
+          <p class="meta">3 · Compute</p>
+          <h2 id="h3">Bare metal instances</h2>
+          <p>
+            OCI offers a physical server to a single customer with no hypervisor and no Oracle-installed software on it.
+            Customers choose the operating system, or run their own hypervisor on top.
+          </p>
+          <ul class="facts">
+            <li>Dedicated resources, with no oversubscription of compute, network or storage.</li>
+            <li>Choice of Intel, AMD and Ampere Arm processors, plus NVIDIA and AMD GPU configurations for AI.</li>
+            <li>Network isolation still comes from the off-box design in the previous section.</li>
+          </ul>
+          <div class="op">
+            <h3>How I read it as an operator</h3>
+            <p>Fewer layers means fewer places for contention. The cost is that the customer owns more of the stack.</p>
+          </div>
+        </div>
+        <svg class="dg" viewBox="0 0 400 300" role="img" aria-label="Comparison of a virtualized stack with a bare metal stack">
+          <text x="40" y="30">Virtual machine</text>
+          <rect x="30" y="42" width="140" height="44" rx="6"></rect>
+          <text x="46" y="69">Application</text>
+          <rect x="30" y="92" width="140" height="44" rx="6"></rect>
+          <text x="46" y="119">Guest OS</text>
+          <rect x="30" y="142" width="140" height="44" rx="6" class="hl"></rect>
+          <text x="46" y="169">Hypervisor</text>
+          <rect x="30" y="192" width="140" height="44" rx="6"></rect>
+          <text x="46" y="219">Hardware</text>
+          <text x="240" y="30">Bare metal</text>
+          <rect x="230" y="42" width="140" height="44" rx="6"></rect>
+          <text x="246" y="69">Application</text>
+          <rect x="230" y="92" width="140" height="44" rx="6"></rect>
+          <text x="246" y="119">Customer’s OS</text>
+          <rect x="230" y="142" width="140" height="94" rx="6"></rect>
+          <text x="246" y="194">Hardware</text>
+        </svg>
+      </section>
+
+      <section id="cluster" class="topic" aria-labelledby="h4">
+        <div>
+          <p class="meta">4 · AI at scale</p>
+          <h2 id="h4">Cluster networking for AI</h2>
+          <p>
+            Training large AI models needs GPUs to exchange data with very low delay. OCI’s cluster networks use
+            <strong>RDMA over Converged Ethernet (RoCE v2)</strong>, which lets one machine read another’s memory
+            without going through the operating system. Newer GPU shapes also support InfiniBand.
+          </p>
+          <ul class="facts">
+            <li>Oracle describes a three-tier Clos network that connects GPU servers through several layers of switches.</li>
+            
+            <li>In <a href="https://blogs.oracle.com/cloud-infrastructure/first-principles-zettascale-oci-superclusters">Oracle’s Zettascale example</a>, the cable from a GPU to its first switch is limited to 40 meters. That constraint influences where servers can sit.</li>
+          </ul>
+          <div class="op">
+            <h3>How I read it as an operator</h3>
+            <p>
+              At this scale, physical layout (rooms, rows and cable runs) becomes part of the performance design, so
+              facilities and network teams have to plan together.
+            </p>
+          </div>
+        </div>
+        <svg class="dg" viewBox="0 0 400 300" role="img" aria-label="Three tiers of switches connecting GPU servers">
+          <text x="20" y="30">Tier 2</text>
+          <text x="20" y="100">Tier 1</text>
+          <text x="20" y="170">Tier 0</text>
+          <g>
+            <rect x="110" y="14" width="60" height="26" rx="5" class="hl"></rect>
+            <rect x="250" y="14" width="60" height="26" rx="5" class="hl"></rect>
+            <rect x="70" y="84" width="60" height="26" rx="5"></rect>
+            <rect x="170" y="84" width="60" height="26" rx="5"></rect>
+            <rect x="270" y="84" width="60" height="26" rx="5"></rect>
+            <rect x="40" y="154" width="50" height="26" rx="5"></rect>
+            <rect x="120" y="154" width="50" height="26" rx="5"></rect>
+            <rect x="200" y="154" width="50" height="26" rx="5"></rect>
+            <rect x="280" y="154" width="50" height="26" rx="5"></rect>
+          </g>
+          <path d="M140 40L100 84M140 40L200 84M140 40L300 84M280 40L100 84M280 40L200 84M280 40L300 84M100 110L65 154M100 110L145 154M200 110L225 154M200 110L145 154M300 110L225 154M300 110L305 154" stroke="#7b9cc4" stroke-width="1.5"></path>
+          <g fill="#1c54d6">
+            <rect x="46" y="226" width="38" height="30" rx="4"></rect>
+            <rect x="126" y="226" width="38" height="30" rx="4"></rect>
+            <rect x="206" y="226" width="38" height="30" rx="4"></rect>
+            <rect x="286" y="226" width="38" height="30" rx="4"></rect>
+          </g>
+          <path d="M65 180V226M145 180V226M225 180V226M305 180V226" stroke="#1c54d6" stroke-width="2"></path>
+          <text x="20" y="286">GPU servers</text>
+        </svg>
+      </section>
+
+      <section id="sources" class="section dark" aria-labelledby="h5">
+        <h2 id="h5">Sources</h2>
+        <p>
+          Facts above are summarized in my own words from these public pages, checked in December 2026. Oracle updates
+          its services often, so confirm details in the current documentation.
+        </p>
+        <ul class="ref" style="--line: #35587f">
+          <li>
+            <a href="https://docs.oracle.com/en/cloud/foundation/cloud_architecture/governance/regions.html">Oracle: Regions, availability domains and fault domains</a>
+          </li>
+          <li>
+            <a href="https://docs.cloud.oracle.com/Content/General/Concepts/regions.htm">Oracle Docs: Regions and availability domains</a>
+          </li>
+          <li>
+            <a href="https://blogs.oracle.com/cloud-infrastructure/first-principles-oracle-acceleron-nic-for-ai">Oracle blog: Acceleron Converged NIC and off-box virtualization</a>
+          </li>
+          <li>
+            <a href="https://www.oracle.com/cloud/networking/acceleron/smartnic/">Oracle: Acceleron SmartNIC</a> and
+            <a href="https://www.oracle.com/ca-en/cloud/networking/acceleron/faq/">FAQ</a>
+          </li>
+          <li><a href="https://www.oracle.com/in/cloud/compute/bare-metal/">Oracle: Bare metal instances</a></li>
+          <li>
+            <a href="https://blogs.oracle.com/cloud-infrastructure/first-principles-zettascale-oci-superclusters">Oracle blog: Zettascale OCI Superclusters</a>
+          </li>
+          <li>
+            <a href="https://blogs.oracle.com/cloud-infrastructure/post/superclusters-rdma-high-performance">Oracle blog: Superclusters and RDMA</a>
+            and
+            <a href="https://www.oracle.com/servers/technologies/oracle-supercluster.html">AI infrastructure page</a>
+          </li>
+        </ul>
+        <p class="note" style="color: #abc">
+          Independent summary by Srikanth Parameshwar. Not an official Oracle publication. Oracle and OCI are trademarks
+          of Oracle.
+        </p>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <a href="index.html#guides">← Back to the portfolio</a><span>© 2026 Srikanth Parameshwar</span>
+    </footer>
+  
+
+<div id="progress" aria-hidden="true"></div><div id="toast" role="status"></div><div id="dock"><a href="#main" id="up" aria-label="Back to top" hidden="">↑</a></div><!-- Optional Web Analytics disabled -->
+</body></html>

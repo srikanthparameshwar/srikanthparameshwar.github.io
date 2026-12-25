@@ -1,0 +1,1 @@
+document.querySelector('#print').onclick=()=>print();document.querySelector('[data-share]').onclick=async e=>{const url=document.querySelector('[rel=canonical]').href;try{if(navigator.share)await navigator.share({url});else{await navigator.clipboard.writeText(url);e.target.textContent='Copied'}}catch(err){if(err.name!=='AbortError')location.href=url}}

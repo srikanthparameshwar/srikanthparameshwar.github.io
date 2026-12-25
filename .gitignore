@@ -1,0 +1,7 @@
+node_modules/
+*.bundle
+*.zip
+.env*
+Portfolio-V*.html
+*.pdf
+*.docx
