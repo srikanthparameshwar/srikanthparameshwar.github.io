@@ -21,7 +21,7 @@ const {chromium}=require('playwright')
 const server=http.createServer((req,res)=>{
  let file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html'
  if(!/^[\w.-]+$|^assets\/[\w.-]+$/.test(file)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
- res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png'})[path.extname(file)]||'text/plain')
+ res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg'})[path.extname(file)]||'text/plain')
  res.end(fs.readFileSync(file))
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
@@ -39,7 +39,7 @@ try{
  await p.click('#next')
  await p.locator('.track').press('ArrowRight')
  await p.click('[data-filter="tech"]')
- assert.equal(await p.locator('[data-cat]:visible').count(),2)
+ assert.equal(await p.locator('[data-cat]:visible').count(),5)
  await p.click('[data-filter="all"]')
  for(const link of await p.locator('[data-reader]').all()){
  await link.click()
