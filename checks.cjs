@@ -7,7 +7,8 @@ for(const name of fs.readdirSync('.').filter(n=>n.endsWith('.html'))){
  assert.equal(ids.length,new Set(ids).size,name)
  for(let [,url] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
  if(/^(https?:|mailto:|data:|\/)/.test(url))continue
- const [file,hash]=url.split('#')
+ const [resource,hash]=url.split('#')
+ const file=resource.split('?')[0]
  if(file)assert(fs.existsSync(file),file)
  if(hash)assert((file?read(file):html).includes('id="'+hash+'"'),url)
  }
@@ -39,7 +40,7 @@ try{
  await p.click('#next')
  await p.locator('.track').press('ArrowRight')
  await p.click('[data-filter="tech"]')
- assert.equal(await p.locator('[data-cat]:visible').count(),5)
+ assert.equal(await p.locator('[data-cat]:visible').count(),8)
  await p.click('[data-filter="all"]')
  for(const link of await p.locator('[data-reader]').all()){
  await link.click()
