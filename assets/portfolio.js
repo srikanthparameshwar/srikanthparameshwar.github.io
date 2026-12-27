@@ -47,7 +47,7 @@ if(!reduce && 'IntersectionObserver' in window){
 const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('revealed');reveal.unobserve(e.target)}}),{threshold:.06})
 all('.case, .section>h2,.topic').forEach(el=>reveal.observe(el))
 }
-const titles={"aws-guide":"Inside AWS infrastructure","oci-guide":"Inside Oracle Cloud Infrastructure","aws-vs-oci":"AWS vs. OCI | An operator’s guide","leadership":"What impressed me at Amazon!","cooling":"What changes when cooling reaches the chip?","moonshot-reflection":"Are we rewarding our best employees with more work?","ai-rack":"What’s inside a modern AI rack?","privacy":"Privacy and independence","behind-cloud":"Behind the Cloud: The Heart of Data Center Operations","astrologers-openai":"What Are Astrologers Doing in the OpenAI Office?!","singularity":"Are You Ready for Singularity?!"};const guides={"aws-guide":true,"oci-guide":true,"aws-vs-oci":true,"leadership":true,"cooling":true,"moonshot-reflection":true,"ai-rack":true,"privacy":true,"behind-cloud":true,"astrologers-openai":true,"singularity":true};
+const titles={"aws-guide":"Inside AWS infrastructure","oci-guide":"Inside Oracle Cloud Infrastructure","aws-vs-oci":"AWS vs. OCI | An operator’s guide","leadership":"What impressed me at Amazon!","cooling":"What changes when cooling reaches the chip?","moonshot-reflection":"Are we rewarding our best employees with more work?","ai-rack":"What’s inside a modern AI rack?","privacy":"Privacy and independence","behind-cloud":"Behind the Cloud: The Heart of Data Center Operations","astrologers-openai":"What Are Astrologers Doing in the OpenAI Office?!","singularity":"Are You Ready for Singularity?!","ai-designs-infrastructure":"When AI Starts Designing Its Own Infrastructure","ai-on-your-laptop":"Is the Future of AI Running on Your Laptop?","datacenters-to-ai-factories":"From Datacenters to AI Factories"};const guides={"aws-guide":true,"oci-guide":true,"aws-vs-oci":true,"leadership":true,"cooling":true,"moonshot-reflection":true,"ai-rack":true,"privacy":true,"behind-cloud":true,"astrologers-openai":true,"singularity":true,"ai-designs-infrastructure":true,"ai-on-your-laptop":true,"datacenters-to-ai-factories":true};
 {const strip=document.querySelector('#projects .project-grid'),cards=[...strip.children]
 strip.tabIndex=0;strip.setAttribute('role','region');strip.setAttribute('aria-label','Selected projects');strip.setAttribute('aria-roledescription','carousel')
 function step(){return cards[1].offsetLeft-cards[0].offsetLeft}
@@ -122,7 +122,7 @@ if(document.prerendering)document.addEventListener('prerenderingchange',countHom
 
 const dialog=$('#intro')
 if(!dialog)return
-let show=!Object.hasOwn({"moonshot-reflection":true,"leadership":true,"cooling":true,"ai-rack":true,"behind-cloud":true,"astrologers-openai":true,"singularity":true,"aws-vs-oci":true,"aws-guide":true,"oci-guide":true,"privacy":true},location.hash.slice(1).split(":")[0]),want=true
+let show=!Object.hasOwn(guides,location.hash.slice(1).split(":")[0]),want=true
 try{want=sessionStorage.getItem('audio103')!=='off'}catch{}
 const button=document.querySelector('#sound'),AC=window.AudioContext||window.webkitAudioContext
 if(!AC){button.hidden=true;document.querySelector('#introSound').hidden=true}
