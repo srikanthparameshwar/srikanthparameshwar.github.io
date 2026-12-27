@@ -565,4 +565,57 @@ footer.site-footer{padding-bottom:60px}
 
 @media(min-width:832px){.chapter:last-child{padding-bottom:clamp(110px,25vh,275px)}.chapter h2{scroll-margin-top:12vh}}
 @media(max-width:831px){.chapter h2{scroll-margin-top:max(165px,22svh)}}
-@media(prefers-reduced-motion:no-preference){@keyframes chapterSlide{from{transform:translateY(9px)}to{transform:none}}.chapter.on h2{animation:chapterSlide .45s both}}
+@media(prefers-reduced-motion:no-preference){@keyframes chapterSlide{from{transform:translateY(9px)}to{transform:none}}.chapter.on h2{animation:chapterSlide .45s both}}@media screen{
+#story .stage{position:sticky;top:var(--header);align-self:start}
+#story,.story-grid,main{overflow:visible}
+@media(min-width:832px){
+#story .story-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:4vw}
+#story .stage{height:calc(100svh - var(--header));flex-direction:row}
+#story .stack{max-width:54%;height:auto}
+#story .chapter{min-height:calc(100svh - var(--header));display:flex;flex-direction:column;justify-content:center}
+}
+@media(max-width:831px){#story .stage{background:var(--paper);height:158px}#story .chapter{padding-block:3rem;min-height:70svh}}
+.metrics li a strong{font-size:clamp(2rem,3.25vw,4rem);line-height:1.15;font-variant-numeric:tabular-nums}
+#projects .project-grid{align-items:stretch}
+#projects .case{flex:0 0 74%;scroll-snap-align:start}
+#projects .project-grid:after{content:"";flex:0 0 calc(26% - 1.2rem)}
+#projects .case svg{width:100%;height:clamp(164px,25vh,245px);max-height:none;cursor:zoom-in}
+#projects .case svg text{font-size:15px}
+#projects .case-body{display:flex;align-items:flex-start;padding:1.4rem;gap:.8rem}
+#projects .case h3{font-size:clamp(1.3rem,2vw,2rem)}
+#projects .case summary{cursor:pointer}
+#detail button{background:#102c49;color:white;border:0;border-radius:99px;min-width:46px;height:46px;font-size:1.2rem;cursor:pointer}
+#certifications .badge-card{padding:.55rem .7rem;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#certifications .badge-card :is(img,.ociLogo){height:4.45rem;margin:0 auto .35rem}
+#certifications .badge-card h3{font-size:.97rem;line-height:1.15;margin:0}
+#certifications .badge-card p{margin:.22rem 0 0;font-size:.85rem}
+#guides{display:block}
+#guides .guide-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:2rem 0;gap:1.2rem}
+#guides .guide-card{display:flex;flex-direction:column;align-items:start}
+#guides .guide-card a{margin-top:auto}
+#reader #return{order:3;font-size:1rem}
+#reader span{order:1}
+#readerShare{order:2}
+#detail{border:0;border-radius:24px;width:min(820px,93vw);padding:clamp(22px,4vw,55px);color:#112d4c;max-height:88svh}
+#detail::backdrop{background:#061c35cc}
+#detail button{position:sticky;top:0;float:right}
+#detail h2{font-size:clamp(1.55rem,3vw,2.6rem);padding-right:46px}
+#detail svg{width:100%;background:#eaf1fc;border-radius:16px}
+#detail p{line-height:1.65}
+#intro .opening p{max-width:37em;line-height:1.55}
+#intro[open]:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:4px;background:#7ce8cc;transform-origin:left;animation:duration 7s linear}
+@keyframes duration{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:831px){
+#guides .guide-cards{grid-template-columns:1fr}
+
+#projects .case{flex-basis:92%}
+#projects .project-grid:after{flex-basis:max(0px,8% - 1.2rem)}
+#projects .case svg{height:132px}
+#projects .case-body{padding:1rem}
+#projects .case svg text{font-size:16px}
+}
+}
+#certifications .badge-card{padding-block:.35rem}
+#certifications .badge-card :is(img,.ociLogo){height:3.95rem}
+@media(max-width:500px){#intro .opening img{max-height:24svh}#intro .opening{padding-top:54px}#intro .opening p{font-size:.97rem}#projects .case svg text{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#intro[open]:after{display:none}}

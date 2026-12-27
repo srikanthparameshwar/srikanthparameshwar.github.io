@@ -47,7 +47,7 @@ if(!reduce && 'IntersectionObserver' in window){
 const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('revealed');reveal.unobserve(e.target)}}),{threshold:.06})
 all('.case, .section>h2,.topic').forEach(el=>reveal.observe(el))
 }
-const titles={"aws-guide":"Inside AWS infrastructure","oci-guide":"Inside Oracle Cloud Infrastructure","aws-vs-oci":"AWS vs. OCI | An operator’s guide","leadership":"What stayed with me from Amazon","cooling":"What changes when cooling reaches the chip?","moonshot-reflection":"Are we rewarding our best employees with more work?","ai-rack":"What’s inside a modern AI rack?","privacy":"Privacy and independence","behind-cloud":"Behind the Cloud: The Heart of Data Center Operations","astrologers-openai":"What Are Astrologers Doing in the OpenAI Office?!","singularity":"Are You Ready for Singularity?!"};const guides={"aws-guide":true,"oci-guide":true,"aws-vs-oci":true,"leadership":true,"cooling":true,"moonshot-reflection":true,"ai-rack":true,"privacy":true,"behind-cloud":true,"astrologers-openai":true,"singularity":true};
+const titles={"aws-guide":"Inside AWS infrastructure","oci-guide":"Inside Oracle Cloud Infrastructure","aws-vs-oci":"AWS vs. OCI | An operator’s guide","leadership":"What impressed me at Amazon!","cooling":"What changes when cooling reaches the chip?","moonshot-reflection":"Are we rewarding our best employees with more work?","ai-rack":"What’s inside a modern AI rack?","privacy":"Privacy and independence","behind-cloud":"Behind the Cloud: The Heart of Data Center Operations","astrologers-openai":"What Are Astrologers Doing in the OpenAI Office?!","singularity":"Are You Ready for Singularity?!"};const guides={"aws-guide":true,"oci-guide":true,"aws-vs-oci":true,"leadership":true,"cooling":true,"moonshot-reflection":true,"ai-rack":true,"privacy":true,"behind-cloud":true,"astrologers-openai":true,"singularity":true};
 {const strip=document.querySelector('#projects .project-grid'),cards=[...strip.children]
 strip.tabIndex=0;strip.setAttribute('role','region');strip.setAttribute('aria-label','Selected projects');strip.setAttribute('aria-roledescription','carousel')
 function step(){return cards[1].offsetLeft-cards[0].offsetLeft}
@@ -71,7 +71,7 @@ function route(){
  if(guides[key]===true)pane.src=key+'.html'
  else pane.srcdoc=guides[key]
  return}
- if(reader.open){reader.close();document.documentElement.style.overflow='';opener?.focus({preventScroll:true});if(location.hash===backHash)window.scrollTo({top:backY,behavior:'instant'});else document.getElementById(key)?.scrollIntoView()}
+ if(reader.open){reader.close();document.documentElement.style.overflow='';opener?.focus({preventScroll:true});if(location.hash===backHash){window.scrollTo({top:backY,behavior:"instant"});return}else document.getElementById(key)?.scrollIntoView()}
  backHash=location.hash
  const i=cards.findIndex(c=>c.id===key)
  if(i>=0){strip.scrollLeft=i*step();$('#projects').scrollIntoView({behavior:'instant'})}
@@ -122,21 +122,39 @@ if(document.prerendering)document.addEventListener('prerenderingchange',countHom
 
 const dialog=$('#intro')
 if(!dialog)return
-let show=!location.hash&&!reduce,want=true
+let show=!Object.hasOwn({"moonshot-reflection":true,"leadership":true,"cooling":true,"ai-rack":true,"behind-cloud":true,"astrologers-openai":true,"singularity":true,"aws-vs-oci":true,"aws-guide":true,"oci-guide":true,"privacy":true},location.hash.slice(1).split(":")[0]),want=true
 try{want=sessionStorage.getItem('audio103')!=='off'}catch{}
 const button=document.querySelector('#sound'),AC=window.AudioContext||window.webkitAudioContext
 if(!AC){button.hidden=true;document.querySelector('#introSound').hidden=true}
 button.hidden=!AC
 let ctx,master,chordTimer,bar=0
-function chord(){
-let notes=[[50,57,61,66],[45,52,59,64],[47,54,57,62],[43,50,57,59]][bar++%4]
-notes.forEach((note,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.68
-o.frequency.value=440*2**((note-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+1.3);g.gain.exponentialRampToValueAtTime(.0001,t+7.8);o.connect(g).connect(master);o.start(t);o.stop(t+8)})
+function score(bar,play){
+const b=60/108, c=[[38,57,62,66,76],[33,57,61,64,71],[35,54,59,62,73],[31,55,59,62,69]][bar%4]
+const hit=(n,t,d,a,k=0)=>play(440*2**((n-69)/12),t*b,d*b,a,k)
+c.slice(1).forEach((n,i)=>hit(n,i*.06,4.4,.035,1))
+;[0,1.5,2,3.5].forEach((t,i)=>hit(c[0]+(i===3?12:0),t,.74,.13))
+;[1,3,2,4,3,2,1,3].forEach((i,j)=>hit(c[i]+(j===6?12:0),j/2,.84,j%2?.047:.08))
+;[0,2,3.5].forEach(t=>hit(33,t,.35,.18,2))
+;[1,3].forEach(t=>[740,1040,1510,2170,2830].forEach((n,i)=>play(n,t*b+i*.002,.092,.016,3)))
+;[.5,1.5,2.5,3.5].forEach(t=>[5400,6620,7960].forEach(n=>play(n,t*b,.055,.009,3)))
 }
+function chord(){
+const start=Math.max(ctx.currentTime+.025,chord.next||0)
+chord.next=start+240/108
+score(bar++,(f,at,d,a,k)=>{
+const o=ctx.createOscillator(),g=ctx.createGain(),t=start+at
+o.type=k===3?'triangle':'sine'
+o.frequency.setValueAtTime(f,t)
+if(k===2)o.frequency.exponentialRampToValueAtTime(49,t+.11)
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+(k===1?.23:.006));g.gain.exponentialRampToValueAtTime(.0001,t+d)
+o.connect(g).connect(master);o.start(t);o.stop(t+d+.01)
+})
+}
+
 function sync(){
 let playing=!!(ctx&&ctx.state==='running'&&want&&!document.hidden)
 for(let button of [document.querySelector('#sound'),document.querySelector('#introSound')]){button.setAttribute('aria-pressed',String(playing));button.textContent=playing?'♫ Sound on':want?'♫ Start sound':'♫ Sound off'}
-if(playing&&document.querySelector('.hint'))document.querySelector('.hint').textContent='Prefer silence? Turn sound off ↑';if(playing&&!chordTimer){chord();chordTimer=setInterval(chord,5600)}
+if(playing&&document.querySelector('.hint'))document.querySelector('.hint').textContent='Prefer silence? Turn sound off ↑';if(playing&&!chordTimer){chord();chordTimer=setInterval(chord,240000/108)}
 if(!playing){clearInterval(chordTimer);chordTimer=null}
 }
 function start(manual){
@@ -146,7 +164,7 @@ if(manual)ctx.resume().then(sync).catch(sync);sync()
 button.onclick=()=>{want=button.getAttribute('aria-pressed')!=='true';try{sessionStorage.setItem('audio103',want?'on':'off')}catch{}
 if(want)start(true);else{ctx.suspend();sync()}}
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(want)ctx.resume();sync()})
-if(want&&AC)start(false)
+if(want&&AC)try{start(false)}catch{want=false;sync()}
 document.addEventListener('click',e=>{if(e.detail>0)unlockClick(e)},true)
 function unlockClick(e){if(AC&&want&&!document.hidden&&ctx?.state!=='running'&&!e.target.closest('#sound,#introSound'))start(true)}
 const btn=button;document.querySelector('#introSound').onclick=button.onclick;sync()
@@ -155,7 +173,31 @@ measure()
 if(want&&AC)setTimeout(()=>{if(!want)return;const h=document.createElement('div');h.className='hint';const r=btn.getBoundingClientRect();h.style.top=r.bottom+7+'px';h.style.right=Math.max(6,innerWidth-r.right)+'px';h.textContent=btn.getAttribute('aria-pressed')==='false'?'Click or tap for music ↑':'Prefer silence? Turn sound off ↑';document.querySelector("header").append(h);setTimeout(()=>h.remove(),5000)},350)
 if(!reduce&&!location.hash)all('.metrics strong').forEach(el=>{let label=el.textContent,n=+label.replace(/\D/g,''),start=performance.now();el.parentElement.setAttribute('aria-label',el.parentElement.innerText);function tick(t){let k=Math.max(0,Math.min(1,(t-start)/950));el.textContent=label.replace(/[\d,]+/,Math.round(n*(1-(1-k)**3)).toLocaleString('en-US'));if(k<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)})
 }
-function replay(){if(dialog.open)return;dialog.showModal();document.documentElement.style.overflow='hidden';const t=setTimeout(()=>dialog.close(),4000);$('#skipIntro').onclick=()=>dialog.close();dialog.onclose=()=>{clearTimeout(t);document.documentElement.style.overflow='';measure()}}
+function replay(){if(dialog.open)return;dialog.showModal();document.documentElement.style.overflow='hidden';const t=setTimeout(()=>dialog.close(),7000);$('#skipIntro').onclick=()=>dialog.close();dialog.onclose=()=>{clearTimeout(t);document.documentElement.style.overflow='';measure()}}
+const detail=$('#detail')
+detail.querySelector('button').onclick=()=>detail.close()
+detail.onclose=()=>document.documentElement.style.overflow=''
+all('#projects .case').forEach(c=>{
+const diagram=c.querySelector('svg'),more=c.querySelector('details')
+function read(e){
+e.preventDefault()
+const copy=diagram.cloneNode(true);copy.removeAttribute('tabindex');copy.setAttribute('role','img')
+detail.querySelector('h2').textContent=c.querySelector('h3').textContent
+detail.querySelector('div').replaceChildren(copy,...Array.from(more.querySelectorAll('p'),p=>p.cloneNode(true)))
+detail.showModal();detail.scrollTop=0;document.documentElement.style.overflow='hidden'
+}
+diagram.tabIndex=0;diagram.setAttribute('role','button');diagram.onclick=read;diagram.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')read(e)}
+more.querySelector('summary').onclick=read
+})
+all('.rail a').forEach(a=>a.addEventListener('click',()=>setTimeout(measure,50)))
+addEventListener('load',measure)
+all('#guides details').forEach(el=>el.querySelector('summary').onclick=e=>{
+ e.preventDefault()
+ detail.querySelector('h2').textContent=el.querySelector('summary').lastChild.textContent.trim()
+ detail.querySelector('div').replaceChildren(...Array.from(el.children).slice(1).map(n=>n.cloneNode(true)))
+ detail.showModal();detail.scrollTop=0;document.documentElement.style.overflow='hidden'
+})
+
 let first=true
 function openIntro(){replay();dialog.addEventListener('close',()=>{if(first){first=false;welcome()}},{once:true})}
 $('#replay').onclick=openIntro
