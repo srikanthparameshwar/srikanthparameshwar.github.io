@@ -2,24 +2,37 @@
 const $=q=>document.querySelector(q),all=q=>Array.from(document.querySelectorAll(q)),mobile=matchMedia('(max-width:831px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
 const chapters=all('.chapter'),stage=$('.stage'),nav=all('.site-nav a[href^="#"]'),targets=nav.map(a=>$(a.hash))
 let rising=false,lastY=scrollY;let previous=-1,frame,header
-function measure(){header=innerHeight<=500?0:$('.site-header').offsetHeight;document.documentElement.style.setProperty('--header',header+'px');update()}
+const progress=$('#progress'),dock=$('#dock'),up=$('#up')
+const groups=[all('.layer'),all('.rail li'),chapters]
+let lastSection,controls
+function measure(){controls=all('main a,main button,main summary,main input,footer a');header=innerHeight<=500?0:$('.site-header').offsetHeight;document.documentElement.style.setProperty('--header',header+'px');update()}
 function update(){
 frame=0;let top=scrollY,total=document.documentElement.scrollHeight-innerHeight
-$('#progress').style.transform='scaleX('+Math.min(1,top/Math.max(1,total))+')';const dock=$('#dock'),up=$('#up')
 if(Math.abs(top-lastY)>4){rising=top<lastY;lastY=top}
 const narrow=mobile.matches
-const safe=top>innerHeight && (!narrow||rising)
-const obstacle=(left,upper,right,bottom)=>[...document.querySelectorAll('main a,main button,main summary,main input,footer a')].some(node=>{
-const r=node.getBoundingClientRect()
-return r.width&&r.bottom>upper&&r.top<bottom&&r.right>left&&r.left<right})
-const blocked=narrow&&safe&&obstacle(innerWidth-64,innerHeight-76,innerWidth,innerHeight)
-up.hidden=(!safe||blocked)&&document.activeElement!==up
+const showUp=top>innerHeight&&(!narrow||rising)
+const blocked=narrow&&showUp&&controls.some(node=>{
+ const r=node.getBoundingClientRect()
+ return r.width&&r.bottom>innerHeight-76&&r.top<innerHeight&&r.right>innerWidth-64&&r.left<innerWidth
+})
+const line=Math.max(innerHeight*.46,header+135)
+const active=els=>els.reduce((j,el,i)=>el&&el.getBoundingClientRect().top<=line?i:j,-1)
+const n=stage?Math.max(0,active(chapters)):-1
+const compact=stage&&narrow&&chapters[0].getBoundingClientRect().top<header+40
+const current=active(targets)
+// Finish layout reads before changing styles or navigation state.
+progress.style.transform='scaleX('+Math.min(1,top/Math.max(1,total))+')'
+const hide=(!showUp||blocked)&&document.activeElement!==up
+if(up.hidden!==hide)up.hidden=hide
 dock.classList.toggle('stowed',narrow&&top>30)
-
-let line=Math.max(innerHeight*.46,header+135),active=els=>els.reduce((j,el,i)=>el&&el.getBoundingClientRect().top<=line?i:j,-1)
-if(stage){let n=Math.max(0,active(chapters));if(n!==previous){previous=n;for(let q of ['.layer','.rail li','.chapter'])all(q).forEach((el,i)=>el.classList.toggle('on',i===n))}
-stage.classList.toggle('compact',mobile.matches&&chapters[0].getBoundingClientRect().top<header+40)}
-let j=active(targets);nav.forEach((a,i)=>i===j?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
+if(stage){
+ if(n!==previous){previous=n;for(const group of groups)group.forEach((el,i)=>el.classList.toggle('on',i===n))}
+ stage.classList.toggle('compact',compact)
+}
+if(current!==lastSection){
+ lastSection=current
+ nav.forEach((a,i)=>i===current?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
+}
 }
 measure();addEventListener('resize',measure);addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update)},{passive:true})
 let timer
@@ -179,11 +192,11 @@ if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.32;master.conne
 if(manual)ctx.resume().then(sync).catch(sync);sync()
 }
 button.onclick=()=>{want=button.getAttribute('aria-pressed')!=='true';
-if(want)start(true);else{ctx.suspend();sync()}}
+if(want)start(true);else{ctx?.suspend();sync()}}
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(want)ctx.resume();sync()})
-if(want&&AC)try{start(false)}catch{want=false;sync()}
+
 document.addEventListener('click',e=>{if(e.detail>0)unlockClick(e)},true)
-function unlockClick(e){if(AC&&want&&!document.hidden&&ctx?.state!=='running'&&!e.target.closest('#sound,#introSound'))start(true)}
+function unlockClick(e){if(AC&&want&&!document.hidden&&ctx?.state!=='running'&&!e.target.closest('#sound,#introSound,#analyticsPanel'))start(true)}
 const btn=button;document.querySelector('#introSound').onclick=button.onclick;sync()
 function welcome(){
 measure()

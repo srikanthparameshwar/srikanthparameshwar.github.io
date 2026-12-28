@@ -619,3 +619,5 @@ footer.site-footer{padding-bottom:60px}
 #certifications .badge-card :is(img,.ociLogo){height:3.95rem}
 @media(max-width:500px){#intro .opening img{max-height:24svh}#intro .opening{padding-top:54px}#intro .opening p{font-size:.97rem}#projects .case svg text{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#intro[open]:after{display:none}}
+
+@media(max-width:480px){.beyond{grid-template-columns:minmax(0,1fr)}.beyond figure{width:100%}.beyond>div{min-width:0;overflow-wrap:anywhere}}
