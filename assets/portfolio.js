@@ -62,8 +62,18 @@ strip.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefa
 const reader=$('#reader'),pane=reader.querySelector('iframe'),label=reader.querySelector('span')
 let backY=0,backHash='',section='',key='',opener
 function dialogSafe(){return document.getElementById('intro')?.open}
+let countedArticle=''
+const articleKeys=new Set(all('#reflections a[data-reader]').map(a=>a.dataset.reader))
+function recordOpen(doc){
+ if(!reader.open || !articleKeys.has(key) || countedArticle===key || doc.URL!==new URL(key+'.html',location.href).href || !doc.querySelector('h1'))return
+ const endpoint=document.querySelector('meta[name="view-endpoint"]')?.content
+ if(!endpoint || location.origin!=='https://srikanthparameshwar.github.io')return
+ countedArticle=key
+ fetch(new URL('/opens/'+encodeURIComponent(key),endpoint),{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:true}).catch(()=>{})
+}
 function route(){
  [key,section]=location.hash.slice(1).split(':')
+ if(!reader.open || countedArticle!==key)countedArticle=''
  if(Object.hasOwn(guides,key)){
  if(dialogSafe())document.getElementById('intro').close();if(!reader.open){opener=document.activeElement;backY=scrollY;document.documentElement.style.overflow='hidden';reader.showModal()}
  label.textContent=pane.title=titles[key];reader.setAttribute("aria-label",titles[key])
@@ -82,6 +92,7 @@ reader.oncancel=e=>{e.preventDefault();exitReader()}
 $('#return').onclick=()=>exitReader()
 pane.onload=()=>{
  let d=pane.contentDocument;if(!d||!reader.open)return
+ if(document.prerendering)document.addEventListener("prerenderingchange",()=>recordOpen(d),{once:true});else recordOpen(d)
  d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();exitReader()}})
  d.addEventListener('click',e=>{
  if(e.target.closest('#print')){pane.contentWindow.print();return}
