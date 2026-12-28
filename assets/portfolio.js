@@ -65,6 +65,7 @@ function dialogSafe(){return document.getElementById('intro')?.open}
 let countedArticle=''
 const articleKeys=new Set(all('#reflections a[data-reader]').map(a=>a.dataset.reader))
 function recordOpen(doc){
+ if(!window.spOptIn?.())return
  if(!reader.open || !articleKeys.has(key) || countedArticle===key || doc.URL!==new URL(key+'.html',location.href).href || !doc.querySelector('h1'))return
  const endpoint=document.querySelector('meta[name="view-endpoint"]')?.content
  if(!endpoint || location.origin!=='https://srikanthparameshwar.github.io')return
@@ -109,7 +110,12 @@ pane.onload=()=>{
 all('a[data-reader]').forEach(a=>a.onclick=e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();location.hash=a.dataset.reader}})
 addEventListener('hashchange',route);route()}
 
+let countedHome=false
+const entryPage=location.hash.slice(1).split(':')[0]
+window.addEventListener('sp-analytics-enabled',()=>{if(!document.prerendering)countHome()})
 async function countHome(){
+ if(!window.spOptIn?.()||countedHome||Object.hasOwn(guides,entryPage))return
+ countedHome=true
  const badge=document.getElementById('viewTotal')
  const endpoint=document.querySelector('meta[name="view-endpoint"]')?.content
  if(!badge||!endpoint||!/^https?:$/.test(location.protocol))return
@@ -134,7 +140,7 @@ if(document.prerendering)document.addEventListener('prerenderingchange',countHom
 const dialog=$('#intro')
 if(!dialog)return
 let show=!Object.hasOwn(guides,location.hash.slice(1).split(":")[0]),want=true
-try{want=sessionStorage.getItem('audio103')!=='off'}catch{}
+
 const button=document.querySelector('#sound'),AC=window.AudioContext||window.webkitAudioContext
 if(!AC){button.hidden=true;document.querySelector('#introSound').hidden=true}
 button.hidden=!AC
@@ -172,7 +178,7 @@ function start(manual){
 if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.32;master.connect(ctx.destination);ctx.onstatechange=sync}
 if(manual)ctx.resume().then(sync).catch(sync);sync()
 }
-button.onclick=()=>{want=button.getAttribute('aria-pressed')!=='true';try{sessionStorage.setItem('audio103',want?'on':'off')}catch{}
+button.onclick=()=>{want=button.getAttribute('aria-pressed')!=='true';
 if(want)start(true);else{ctx.suspend();sync()}}
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(want)ctx.resume();sync()})
 if(want&&AC)try{start(false)}catch{want=false;sync()}
