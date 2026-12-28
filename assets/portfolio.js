@@ -4,6 +4,7 @@ const chapters=all('.chapter'),stage=$('.stage'),nav=all('.site-nav a[href^="#"]
 let rising=false,lastY=scrollY;let previous=-1,frame,header
 const progress=$('#progress'),dock=$('#dock'),up=$('#up')
 const groups=[all('.layer'),all('.rail li'),chapters]
+const railLinks=all('.rail a')
 let lastSection,controls
 function measure(){controls=all('main a,main button,main summary,main input,footer a');header=innerHeight<=500?0:$('.site-header').offsetHeight;document.documentElement.style.setProperty('--header',header+'px');update()}
 function update(){
@@ -26,7 +27,7 @@ const hide=(!showUp||blocked)&&document.activeElement!==up
 if(up.hidden!==hide)up.hidden=hide
 dock.classList.toggle('stowed',narrow&&top>30)
 if(stage){
- if(n!==previous){previous=n;for(const group of groups)group.forEach((el,i)=>el.classList.toggle('on',i===n))}
+ if(n!==previous){previous=n;for(const group of groups)group.forEach((el,i)=>el.classList.toggle('on',i===n));railLinks.forEach((el,i)=>i===n?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'))}
  stage.classList.toggle('compact',compact)
 }
 if(current!==lastSection){
@@ -66,9 +67,9 @@ strip.tabIndex=0;strip.setAttribute('role','region');strip.setAttribute('aria-la
 function step(){return cards[1].offsetLeft-cards[0].offsetLeft}
 function current(){return Math.round(strip.scrollLeft/step())}
 function last(){return Math.round((strip.scrollWidth-strip.clientWidth)/step())}
-const slider=document.getElementById('slideBar');slider.oninput=()=>strip.scrollLeft=Number(slider.value)*step()
+const slider=document.getElementById('slideBar');slider.oninput=()=>{strip.scrollTo({left:Number(slider.value)*step(),behavior:'instant'});status()}
 function status(){let n=current();slider.max=last();slider.value=n;document.querySelector('#position').textContent=(n+1)+(last()===4?'–'+(n+2):'')+' of 6'}
-function slide(dir){let n=current()+dir;strip.scrollTo({left:(n<0?last():n>last()?0:n)*step(),behavior:reduce?'instant':'smooth'})}
+function slide(dir){let n=current()+dir;strip.scrollTo({left:(n<0?last():n>last()?0:n)*step(),behavior:reduce?'instant':'smooth'});if(reduce)status()}
 strip.onscroll=status;addEventListener('resize',status);status()
 document.querySelector('#prev').onclick=()=>slide(-1);document.querySelector('#next').onclick=()=>slide(1)
 strip.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();slide(e.key==='ArrowRight'?1:-1)}}
@@ -208,15 +209,15 @@ const detail=$('#detail')
 detail.querySelector('button').onclick=()=>detail.close()
 detail.onclose=()=>document.documentElement.style.overflow=''
 all('#projects .case').forEach(c=>{
-const diagram=c.querySelector('svg'),more=c.querySelector('details')
+const cover=c.querySelector('.case-art'),photo=cover.querySelector('img'),more=c.querySelector('details')
 function read(e){
 e.preventDefault()
-const copy=diagram.cloneNode(true);copy.removeAttribute('tabindex');copy.setAttribute('role','img')
+const copy=photo.cloneNode(true);copy.alt=photo.dataset.fullAlt;copy.removeAttribute('data-full-alt');copy.className='project-modal-image';copy.loading='eager'
 detail.querySelector('h2').textContent=c.querySelector('h3').textContent
 detail.querySelector('div').replaceChildren(copy,...Array.from(more.querySelectorAll('p'),p=>p.cloneNode(true)))
 detail.showModal();detail.scrollTop=0;document.documentElement.style.overflow='hidden'
 }
-diagram.tabIndex=0;diagram.setAttribute('role','button');diagram.onclick=read;diagram.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')read(e)}
+cover.addEventListener('click',read)
 more.querySelector('summary').onclick=read
 })
 all('.rail a').forEach(a=>a.addEventListener('click',()=>setTimeout(measure,50)))
